@@ -54,9 +54,13 @@ struct Populator {
 
     /// Writes the scenario under `root`, then deletes the files marked `deleted`.
     ///
-    /// With `fragment`, it also forces a likely-fragmented deleted file:
-    /// write A and B, delete A, write a big file C (which fills A's hole first, then continues
-    /// after B), then delete C.
+    /// With `fragment`, it also creates a deleted file that is fragmented on every filesystem, no
+    /// matter how its allocator picks free space:
+    ///   1. fill all remaining free space with 64 KiB filler files,
+    ///   2. delete every other filler, so the only free space is 64 KiB gaps,
+    ///   3. write the ~1 MB photo, which must be split across the gaps,
+    ///   4. delete the photo with the rest of the deleted set.
+    /// Fillers are a repeating text pattern (no file signatures) and aren't listed in the manifest.
     func populate(_ root: URL, plan: [PlannedFile], fragment: Bool) throws -> [Manifest.File] {
         let fm = FileManager.default
         // Ask Spotlight to stay away, so it doesn't add its own files to the image.
@@ -73,14 +77,29 @@ struct Populator {
         }
 
         for f in plan { try write(f.path, f.sample, deleted: f.deleted, tags: f.tags) }
+        sync()
 
         if fragment {
-            try write("Temp/filler-a.bin", "filler-a.bin", deleted: true, tags: ["fragmentation-setup"])
-            try write("Temp/filler-b.bin", "filler-b.bin", deleted: false, tags: ["fragmentation-setup"])
+            let fillDir = root.appendingPathComponent("Fill")
+            try fm.createDirectory(at: fillDir, withIntermediateDirectories: true)
+            let filler = Data(String(repeating: "LAZARUS-FILLER-", count: 65536 / 15 + 1).utf8.prefix(65536))
+            var fillers: [URL] = []
+            for i in 0..<100_000 {
+                let url = fillDir.appendingPathComponent(String(format: "fill-%05d.bin", i))
+                do {
+                    try filler.write(to: url)
+                    fillers.append(url)
+                } catch {
+                    try? fm.removeItem(at: url)  // partial write at ENOSPC
+                    break
+                }
+            }
             sync()
-            try fm.removeItem(at: root.appendingPathComponent("Temp/filler-a.bin"))
+            for url in fillers.enumerated().filter({ $0.offset.isMultiple(of: 2) }).map(\.element) {
+                try fm.removeItem(at: url)
+            }
             sync()
-            try write("DCIM/100LAZAR/IMG_0010.JPG", "photo-big.jpg", deleted: true, tags: ["possibly-fragmented"])
+            try write("DCIM/100LAZAR/IMG_0010.JPG", "photo-big.jpg", deleted: true, tags: ["fragmented"])
         }
         sync()
 

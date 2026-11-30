@@ -50,9 +50,6 @@ struct SampleFactory {
         try add("adobe.dng", "dng", TIFFRaw.make(.dng, seed: 15), synthetic: true)
         try add("canon.cr3", "cr3", BMFF.cr3(seed: 16), synthetic: true)
         try add("notes.txt", "txt", Data("Shopping list\n- eggs\n- milk\n".utf8))
-        var filler = SplitMix64(seed: 17)
-        try add("filler-a.bin", "bin", filler.bytes(64 * 1024))
-        try add("filler-b.bin", "bin", filler.bytes(64 * 1024))
     }
 
     var available: Set<String> { Set(data.keys) }

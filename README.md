@@ -63,7 +63,7 @@ It uses only stock macOS tools: `hdiutil`, `newfs_*` and `diskutil`.
 
 | Image | Contents |
 |---|---|
-| `exfat.img`, `fat32.img`, `hfsplus.img`, `apfs.img` | Unpartitioned filesystem with photos, documents, videos and RAW files written and then deleted. Includes a deleted folder, a long Unicode file name, and a deliberately fragmented deleted file |
+| `exfat.img`, `fat32.img`, `hfsplus.img`, `apfs.img` | Unpartitioned filesystem with photos, documents, videos and RAW files written and then deleted. Includes a deleted folder, a long Unicode file name, and a deleted file that is fragmented on every filesystem |
 | `gpt.img` | GPT with exFAT and HFS+ partitions |
 | `mbr.img` | MBR with one FAT32 partition, like an SD card |
 | `carve.img` | No filesystem: samples at known offsets between noise, plus truncated files and decoy headers, for the carving engine |

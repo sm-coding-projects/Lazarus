@@ -132,9 +132,9 @@ struct TestImageFixtureTests {
 
     @Test(arguments: filesystemImages)
     func scenarioWasWrittenAndDeleted(_ image: TestImageManifest.Image) throws {
-        #expect(image.liveFiles.map(\.path).sorted() == ["DCIM/100LAZAR/IMG_0001.JPG", "Documents/notes.txt", "Temp/filler-b.bin"])
+        #expect(image.liveFiles.map(\.path).sorted() == ["DCIM/100LAZAR/IMG_0001.JPG", "Documents/notes.txt"])
         #expect(image.deletedFiles.contains { $0.tags.contains("in-deleted-directory") })
-        #expect(image.deletedFiles.contains { $0.tags.contains("possibly-fragmented") })
+        #expect(image.deletedFiles.contains { $0.tags.contains("fragmented") })
         #expect(image.deletedFiles.contains { $0.tags.contains("long-unicode-name") })
     }
 
@@ -152,8 +152,7 @@ struct TestImageFixtureTests {
                     #expect(disk.subdata(in: offset..<offset + file.size) == sample)
                 }
             } else {
-                // Only the deliberately freed filler may have been overwritten.
-                #expect(file.tags.contains("fragmentation-setup"), "\(image.name): \(file.path) was overwritten")
+                Issue.record("\(image.name): first sector of \(file.path) was overwritten")
             }
         }
         let recoverable = image.deletedFiles.filter(\.recoverableAsSingleExtent).map(\.path)
@@ -161,12 +160,13 @@ struct TestImageFixtureTests {
         #expect(recoverable.contains("Trip/beach.jpg"))
     }
 
-    /// FAT32 reuses the first free clusters, so the big JPEG lands in the hole the filler left and
-    /// continues after it: a guaranteed fragmented deleted file for the FAT parser tests.
-    @Test func fat32BigFileIsFragmented() throws {
-        let image = try #require(manifest?.image(named: "fat32.img"))
-        let big = try #require(image.files.first { $0.tags.contains("possibly-fragmented") })
-        #expect(big.dataOffset != nil)
+    /// The generator leaves only 64 KiB gaps before writing the ~1 MB photo, so every filesystem must
+    /// fragment it. This is the fragmented-deleted-file case for the parser tests.
+    @Test(arguments: filesystemImages)
+    func bigDeletedFileIsFragmented(_ image: TestImageManifest.Image) throws {
+        let big = try #require(image.files.first { $0.tags.contains("fragmented") })
+        #expect(big.deleted)
+        #expect(big.dataOffset != nil, "first sector should survive")
         #expect(big.contiguous == false)
     }
 
