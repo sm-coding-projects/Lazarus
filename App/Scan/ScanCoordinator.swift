@@ -1,3 +1,4 @@
+import CarvingEngine
 import DiskAccess
 import Foundation
 import LazarusCore
@@ -12,23 +13,16 @@ extension UTType {
     }
 }
 
-/// Which scanners each mode runs. This grows as the engines land:
-/// deep scan gains the carvers in milestone 5, quick scan gets the filesystem parsers in milestone 7.
+/// Which scanners each mode runs. Quick scan gets the filesystem parsers in milestone 7.
 enum ScanPlan {
     static func scanners(for mode: ScanMode) -> [DeviceScanner] {
         switch mode {
-        case .deep: [SequentialPass(phaseName: "Reading drive") { [] }]
+        case .deep: [SequentialPass(phaseName: "Searching for files") { [SignatureCarver()] }]
         case .quick: []
         }
     }
 
-    static func isAvailable(_ mode: ScanMode) -> Bool {
-        #if DEBUG
-        !scanners(for: mode).isEmpty
-        #else
-        false  // nothing user-visible to find until the carvers/parsers exist
-        #endif
-    }
+    static func isAvailable(_ mode: ScanMode) -> Bool { !scanners(for: mode).isEmpty }
 }
 
 /// What the scan screen shows once a scan has finished, or after opening a saved scan.
