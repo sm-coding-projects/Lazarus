@@ -125,6 +125,36 @@ struct ResultStoreTests {
         #expect(throws: ResultStoreError.unsupportedVersion(99)) { try ResultStore.open(at: url) }
     }
 
+    @Test func folderFilterMatchesSubfoldersButNotLookalikes() throws {
+        let store = try ResultStore.create(at: tempURL(), record: record())
+        try store.insert([
+            item("a.jpg", format: "jpeg", size: 1, path: "DCIM"),
+            item("b.jpg", format: "jpeg", size: 2, path: "DCIM/100CANON"),
+            item("c.jpg", format: "jpeg", size: 3, path: "DCIM_backup"),   // lookalike prefix
+            item("d.jpg", format: "jpeg", size: 4, path: "My_Docs"),       // underscore in folder name
+            item("e.jpg", format: "jpeg", size: 5, path: "MyXDocs"),       // would match an unescaped "_"
+        ])
+        #expect(try store.items(ItemQuery(folder: "DCIM")).map(\.item.name).sorted() == ["a.jpg", "b.jpg"])
+        #expect(try store.count(ItemQuery(folder: "DCIM/100CANON")) == 1)
+        #expect(try store.items(ItemQuery(folder: "My_Docs")).map(\.item.name) == ["d.jpg"])
+        #expect(try store.totalSize(ItemQuery(folder: "DCIM")) == 3)
+        #expect(try store.folders().map(\.path) == ["DCIM", "DCIM/100CANON", "DCIM_backup", "MyXDocs", "My_Docs"])
+    }
+
+    @Test func keysetPagingVisitsEveryMatchOnceAndIdsLookup() throws {
+        let store = try populated()
+        var seen: [Int64] = []
+        var last: Int64 = 0
+        while case let page = try store.items(ItemQuery(categories: [.photo, .document]), afterID: last, limit: 1), let tail = page.last {
+            seen += page.map(\.id)
+            last = tail.id
+        }
+        #expect(seen.count == 4)
+        #expect(seen == seen.sorted())
+        #expect(try store.items(ids: Array(seen.reversed())).map(\.id) == seen)
+        #expect(try store.items(ids: []).isEmpty)
+    }
+
     @Test func handlesManyItemsInBatches() throws {
         let store = try ResultStore.create(at: tempURL(), record: record())
         for batch in 0..<20 {

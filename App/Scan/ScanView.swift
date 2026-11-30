@@ -121,8 +121,8 @@ struct ScanView: View {
             Text(message)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-        case .finished(let summary):
-            SummaryView(summary: summary)
+        case .finished:
+            EmptyView()  // RootView shows ResultsView instead
         }
     }
 
@@ -232,82 +232,6 @@ private struct LiveProgress: View {
         GridRow {
             Text(label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
             Text(value)
-        }
-    }
-}
-
-// MARK: - Summary
-
-private struct SummaryView: View {
-    let summary: ScanSummary
-
-    private var record: ScanRecord { summary.record }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            if let message = statusMessage {
-                Text(message)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(summary.totalItems.formatted())
-                    .font(.system(size: 34, weight: .semibold).monospacedDigit())
-                Text(summary.totalItems == 1 ? "recoverable file found" : "recoverable files found")
-                    .foregroundStyle(.secondary)
-            }
-
-            if summary.totalItems > 0 {
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 6) {
-                    ForEach(FileCategory.allCases, id: \.self) { category in
-                        if let n = summary.byCategory[category], n > 0 {
-                            GridRow {
-                                Label(category.title, systemImage: category.symbolName)
-                                Text(n.formatted()).monospacedDigit()
-                            }
-                        }
-                    }
-                }
-            }
-
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 6) {
-                GridRow {
-                    Text("Scanned").foregroundStyle(.secondary)
-                    Text("\(record.bytesScanned.byteString) of \(record.totalBytes.byteString)")
-                }
-                GridRow {
-                    Text("Started").foregroundStyle(.secondary)
-                    Text(record.startedAt.formatted(date: .abbreviated, time: .shortened))
-                }
-                if let finished = record.finishedAt {
-                    GridRow {
-                        Text("Duration").foregroundStyle(.secondary)
-                        Text(Duration.seconds(finished.timeIntervalSince(record.startedAt))
-                            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
-                    }
-                }
-                if record.unreadableBytes > 0 {
-                    GridRow {
-                        Text("Unreadable").foregroundStyle(.secondary)
-                        Label("\(record.unreadableBytes.byteString) of bad sectors. This drive may be failing; consider imaging it before scanning again.",
-                              systemImage: "exclamationmark.triangle.fill")
-                            .symbolRenderingMode(.multicolor)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .font(.callout.monospacedDigit())
-        }
-    }
-
-    private var statusMessage: String? {
-        switch record.status {
-        case .completed: nil
-        case .cancelled: "The scan was stopped before it finished. Files found until then are listed."
-        case .disconnected: "The drive was disconnected, so the scan couldn't finish. Files found until then are kept. Reconnect the drive and scan again to search the rest."
-        case .failed: record.errorMessage ?? "Something went wrong during the scan."
-        case .running: "This scan didn't finish: Lazarus quit while it was running. Files found until then are listed."
         }
     }
 }

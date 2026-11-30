@@ -55,8 +55,12 @@ final class ScanCoordinator {
     /// The working file has unsaved results (the scan wasn't opened from, or saved to, a file).
     private(set) var hasUnsavedResults = false
 
-    private var store: ResultStore?
+    /// Results of the current or opened scan.
+    private(set) var store: ResultStore?
     private var session: ScanSession?
+    /// The device the results came from, kept open for previews and recovery.
+    private var sourceDevice: BlockDevice?
+    private var sourceBSDName: String?
     private var runTask: Task<ScanStatus, Never>?
     private var driverTask: Task<Void, Never>?
     private var isWorkingFile = false
@@ -101,6 +105,8 @@ final class ScanCoordinator {
                                           isDevicePresent: { FileManager.default.fileExists(atPath: devicePath) })
                 self.store = store
                 self.session = session
+                self.sourceDevice = device
+                self.sourceBSDName = bsd
                 self.isWorkingFile = true
                 self.hasUnsavedResults = true
                 self.state = .scanning
@@ -157,6 +163,8 @@ final class ScanCoordinator {
         guard !isRunning else { return }
         let opened = try ResultStore.open(at: url, readOnly: true)
         closeStore()
+        sourceDevice = nil
+        sourceBSDName = nil
         store = opened
         isWorkingFile = false
         hasUnsavedResults = false
@@ -167,9 +175,79 @@ final class ScanCoordinator {
         state = .finished(try Self.summary(of: opened))
     }
 
+    // MARK: Recovery source
+
+    struct RecoverySource {
+        let device: BlockDevice
+        /// Physical disk the device lives on, for the same-drive destination check.
+        let physicalRoot: String?
+        let bsdName: String
+    }
+
+    enum SourceLookupError: LocalizedError {
+        /// No attached drive matches the scan.
+        case notFound(name: String, size: UInt64)
+        /// A drive of the right size is attached, but its contents changed since the scan.
+        case changed(bsdName: String, name: String)
+
+        var errorDescription: String? {
+            switch self {
+            case .notFound(let name, let size):
+                "Connect the drive this scan was made from (“\(name)”, \(size.byteString)) to preview or recover its files."
+            case .changed(_, let name):
+                "“\(name)” is connected, but its contents have changed since the scan, so recovered files may not match the results."
+            }
+        }
+    }
+
+    /// The device to preview or recover from. For a scan opened from a file, this finds the drive it
+    /// was made from among the attached drives, matched by size and fingerprint.
+    func recoverySource(catalog: DriveCatalog?, client: HelperClient = .shared) async throws -> RecoverySource {
+        if let device = sourceDevice, let bsd = sourceBSDName {
+            return RecoverySource(device: device, physicalRoot: IORegistryInspector.physicalRoot(ofBSDName: bsd), bsdName: bsd)
+        }
+        guard let record = store?.record else { throw SourceLookupError.notFound(name: driveName, size: 0) }
+        let source = record.source
+
+        var candidates: [String] = source.bsdName.map { [$0] } ?? []
+        for drive in catalog?.drives ?? [] where !drive.isBootDisk {
+            if drive.capacity == source.size { candidates.append(drive.bsdName) }
+            for v in drive.allVolumes where v.size == source.size { candidates.append(v.bsdName) }
+        }
+        var seen = Set<String>()
+        candidates = candidates.filter { seen.insert($0).inserted }
+
+        var sameSize: String?
+        for bsd in candidates {
+            guard let device = try? await client.openDevice(bsdName: bsd), device.size == source.size else { continue }
+            sameSize = sameSize ?? bsd
+            if (try? await Task.detached { try source.matches(device) }.value) == true {
+                adopt(device, bsd: bsd)
+                return RecoverySource(device: device, physicalRoot: IORegistryInspector.physicalRoot(ofBSDName: bsd), bsdName: bsd)
+            }
+        }
+        if let sameSize { throw SourceLookupError.changed(bsdName: sameSize, name: source.displayName) }
+        throw SourceLookupError.notFound(name: source.displayName, size: source.size)
+    }
+
+    /// Uses `bsdName` as the source even though its fingerprint no longer matches (after the user
+    /// confirmed).
+    func forceRecoverySource(bsdName: String, client: HelperClient = .shared) async throws -> RecoverySource {
+        let device = try await client.openDevice(bsdName: bsdName)
+        adopt(device, bsd: bsdName)
+        return RecoverySource(device: device, physicalRoot: IORegistryInspector.physicalRoot(ofBSDName: bsdName), bsdName: bsdName)
+    }
+
+    private func adopt(_ device: BlockDevice, bsd: String) {
+        sourceDevice = device
+        sourceBSDName = bsd
+    }
+
     /// Leaves the scan screen. Deletes the working file; save first to keep the results.
     func close() {
         guard !isRunning else { return }
+        sourceDevice = nil
+        sourceBSDName = nil
         closeStore()
         reset()
     }

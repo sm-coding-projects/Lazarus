@@ -12,6 +12,7 @@
 		4C5A0000000000000000002B /* LazarusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A00000000000000000029 /* LazarusCore */; };
 		4C5A0000000000000000002D /* LazarusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A0000000000000000002C /* LazarusCore */; };
 		4C5A00000000000000000042 /* CarvingEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A00000000000000000041 /* CarvingEngine */; };
+		4C5A00000000000000000044 /* RecoveryWriter in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A00000000000000000043 /* RecoveryWriter */; };
 		4C5A0000000000000000002F /* LazarusHelper in Embed Helper */ = {isa = PBXBuildFile; fileRef = 4C5A00000000000000000020 /* LazarusHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -60,6 +61,7 @@
 				4C5A00000000000000000014 /* DiskAccess in Frameworks */,
 				4C5A0000000000000000002D /* LazarusCore in Frameworks */,
 				4C5A00000000000000000042 /* CarvingEngine in Frameworks */,
+				4C5A00000000000000000044 /* RecoveryWriter in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -138,6 +140,7 @@
 				4C5A00000000000000000013 /* DiskAccess */,
 				4C5A0000000000000000002C /* LazarusCore */,
 				4C5A00000000000000000041 /* CarvingEngine */,
+				4C5A00000000000000000043 /* RecoveryWriter */,
 			);
 			productName = Lazarus;
 			productReference = 4C5A00000000000000000001 /* Lazarus.app */;
@@ -449,6 +452,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */;
 			productName = CarvingEngine;
+		};
+		4C5A00000000000000000043 /* RecoveryWriter */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */;
+			productName = RecoveryWriter;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

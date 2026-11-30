@@ -4,7 +4,7 @@ import SwiftUI
 struct DriveSelectionView: View {
     @Environment(AppState.self) private var appState
     @Environment(HelperManager.self) private var helper
-    @State private var model = DriveListModel()
+    private var model: DriveListModel { appState.drives }
     @State private var selection: Drive.ID?
     /// Set when the selected drive vanishes, so the detail pane can explain what happened.
     /// The selection itself is cleared: BSD names get reused, and a different drive that
@@ -43,7 +43,6 @@ struct DriveSelectionView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task { await model.run() }
         .task {
             await helper.refresh()
             if !helper.isReady { appState.showOnboarding = true }

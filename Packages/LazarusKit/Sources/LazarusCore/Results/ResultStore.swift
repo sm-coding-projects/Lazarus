@@ -30,15 +30,17 @@ public struct ItemQuery: Hashable, Sendable {
     public var modifiedTo: Date?
     public var minimumConfidence: Confidence?
     public var origin: ItemOrigin?
+    /// Items in this folder or any folder below it ("/"-separated, as stored in `path`).
+    public var folder: String?
     public var sort: Sort
     public var ascending: Bool
 
     public init(search: String? = nil, categories: Set<FileCategory>? = nil, modifiedFrom: Date? = nil,
                 modifiedTo: Date? = nil, minimumConfidence: Confidence? = nil, origin: ItemOrigin? = nil,
-                sort: Sort = .name, ascending: Bool = true) {
+                folder: String? = nil, sort: Sort = .name, ascending: Bool = true) {
         self.search = search; self.categories = categories; self.modifiedFrom = modifiedFrom
         self.modifiedTo = modifiedTo; self.minimumConfidence = minimumConfidence; self.origin = origin
-        self.sort = sort; self.ascending = ascending
+        self.folder = folder; self.sort = sort; self.ascending = ascending
     }
 }
 
@@ -94,6 +96,7 @@ public final class ResultStore: @unchecked Sendable {
                 CREATE INDEX items_name ON items(name COLLATE NOCASE);
                 CREATE INDEX items_modified ON items(modified);
                 CREATE INDEX items_size ON items(size);
+                CREATE INDEX items_path ON items(path);
                 CREATE TABLE unreadable (offset INTEGER NOT NULL, length INTEGER NOT NULL);
                 """)
             let store = ResultStore(url: url, db: db, record: record, readOnly: false)
@@ -238,33 +241,86 @@ public final class ResultStore: @unchecked Sendable {
             case .confidence: "confidence"
             }
             let direction = query.ascending ? "ASC" : "DESC"
-            let stmt = try Statement(db, """
-                SELECT id, name, path, format, size, created, modified, origin, confidence, deleted, note, extents
-                FROM items \(clause) ORDER BY \(column) \(direction), id ASC LIMIT ? OFFSET ?
-                """)
+            let stmt = try Statement(db, "SELECT \(Self.columns) FROM items \(clause) ORDER BY \(column) \(direction), id ASC LIMIT ? OFFSET ?")
             let next = binds.apply(to: stmt)
             stmt.bind(next, Int64(limit))
             stmt.bind(next + 1, Int64(offset))
-
-            var result: [StoredItem] = []
-            while try stmt.step() {
-                let item = RecoverableItem(
-                    name: stmt.string(1) ?? "",
-                    path: stmt.string(2),
-                    format: stmt.string(3) ?? "",
-                    size: UInt64(max(0, stmt.int64(4))),
-                    extents: ExtentCoding.decode(stmt.data(11) ?? Data()),
-                    created: stmt.double(5).map(Date.init(timeIntervalSince1970:)),
-                    modified: stmt.double(6).map(Date.init(timeIntervalSince1970:)),
-                    origin: ItemOrigin(rawValue: stmt.string(7) ?? "") ?? .carved,
-                    confidence: Confidence(rawValue: Int(stmt.int64(8))) ?? .low,
-                    isDeleted: stmt.int64(9) != 0,
-                    note: stmt.string(10)
-                )
-                result.append(StoredItem(id: stmt.int64(0), item: item))
-            }
-            return result
+            return try Self.rows(stmt)
         }
+    }
+
+    /// Matching items with `id > afterID`, in id order. Keyset paging: stable and constant-cost per
+    /// page however far in, which `OFFSET` isn't. Used to walk millions of items for recovery.
+    public func items(_ query: ItemQuery, afterID: Int64, limit: Int) throws -> [StoredItem] {
+        try lock.withLock {
+            var (clause, binds) = Self.whereClause(query)
+            clause += clause.isEmpty ? "WHERE id > ?" : " AND id > ?"
+            binds.values.append(afterID)
+            let stmt = try Statement(db, "SELECT \(Self.columns) FROM items \(clause) ORDER BY id ASC LIMIT ?")
+            let next = binds.apply(to: stmt)
+            stmt.bind(next, Int64(limit))
+            return try Self.rows(stmt)
+        }
+    }
+
+    public func items(ids: [Int64]) throws -> [StoredItem] {
+        guard !ids.isEmpty else { return [] }
+        return try lock.withLock {
+            var out: [StoredItem] = []
+            // Stay well under SQLite's bound-parameter limit.
+            for batch in stride(from: 0, to: ids.count, by: 500).map({ Array(ids[$0..<min($0 + 500, ids.count)]) }) {
+                let stmt = try Statement(db, "SELECT \(Self.columns) FROM items WHERE id IN (\(Array(repeating: "?", count: batch.count).joined(separator: ","))) ORDER BY id")
+                for (i, id) in batch.enumerated() { stmt.bind(Int32(i + 1), id) }
+                out += try Self.rows(stmt)
+            }
+            return out
+        }
+    }
+
+    /// Total size in bytes of the matching items.
+    public func totalSize(_ query: ItemQuery = ItemQuery()) throws -> UInt64 {
+        try lock.withLock {
+            let (clause, binds) = Self.whereClause(query)
+            let stmt = try Statement(db, "SELECT COALESCE(SUM(size), 0) FROM items \(clause)")
+            binds.apply(to: stmt)
+            _ = try stmt.step()
+            return UInt64(max(0, stmt.int64(0)))
+        }
+    }
+
+    /// Every distinct original folder with the number of items directly in it.
+    public func folders() throws -> [(path: String, count: Int)] {
+        try lock.withLock {
+            let stmt = try Statement(db, "SELECT path, COUNT(*) FROM items WHERE path IS NOT NULL GROUP BY path ORDER BY path")
+            var out: [(String, Int)] = []
+            while try stmt.step() {
+                if let p = stmt.string(0) { out.append((p, Int(stmt.int64(1)))) }
+            }
+            return out
+        }
+    }
+
+    private static let columns = "id, name, path, format, size, created, modified, origin, confidence, deleted, note, extents"
+
+    private static func rows(_ stmt: Statement) throws -> [StoredItem] {
+        var result: [StoredItem] = []
+        while try stmt.step() {
+            let item = RecoverableItem(
+                name: stmt.string(1) ?? "",
+                path: stmt.string(2),
+                format: stmt.string(3) ?? "",
+                size: UInt64(max(0, stmt.int64(4))),
+                extents: ExtentCoding.decode(stmt.data(11) ?? Data()),
+                created: stmt.double(5).map(Date.init(timeIntervalSince1970:)),
+                modified: stmt.double(6).map(Date.init(timeIntervalSince1970:)),
+                origin: ItemOrigin(rawValue: stmt.string(7) ?? "") ?? .carved,
+                confidence: Confidence(rawValue: Int(stmt.int64(8))) ?? .low,
+                isDeleted: stmt.int64(9) != 0,
+                note: stmt.string(10)
+            )
+            result.append(StoredItem(id: stmt.int64(0), item: item))
+        }
+        return result
     }
 
     public func countsByCategory() throws -> [FileCategory: Int] {
@@ -341,10 +397,13 @@ public final class ResultStore: @unchecked Sendable {
         var conditions: [String] = []
         var binds = Binds()
         if let search = q.search?.trimmingCharacters(in: .whitespaces), !search.isEmpty {
-            let escaped = search.replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
+            let escaped = likeEscaped(search)
             conditions.append(#"(name LIKE ? ESCAPE '\' OR path LIKE ? ESCAPE '\')"#)
             binds.values += ["%\(escaped)%", "%\(escaped)%"]
+        }
+        if let folder = q.folder {
+            conditions.append(#"(path = ? OR path LIKE ? ESCAPE '\')"#)
+            binds.values += [folder, likeEscaped(folder) + "/%"]
         }
         if let cats = q.categories {
             if cats.isEmpty { return ("WHERE 0", binds) }
@@ -368,6 +427,11 @@ public final class ResultStore: @unchecked Sendable {
             binds.values.append(o.rawValue)
         }
         return (conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND "), binds)
+    }
+
+    private static func likeEscaped(_ s: String) -> String {
+        s.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
     }
 
     static func openDatabase(_ url: URL, flags: Int32) throws -> OpaquePointer? {

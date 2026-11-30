@@ -73,7 +73,7 @@ Files inside the bundle:
    save/reopen.
 5. **CarvingEngine (deep scan)** ✅ (see *Carving* below): built before the parsers because it works on any filesystem and
    lets the full scan → results → recover path run end to end early.
-6. **Results UI + RecoveryWriter**: list/tree, search, filters, Quick Look, destination checks,
+6. **Results UI + RecoveryWriter** ✅ (see *Results and recovery* below): list/tree, search, filters, Quick Look, destination checks,
    summary.
 7. **FilesystemParsers (quick scan)**: exFAT → FAT32 → APFS → HFS+ → NTFS.
 8. **Image-first mode.**
@@ -179,3 +179,34 @@ carvers).
     byte, truncated ones are `low`, decoys are rejected, and nothing else is reported.
   - The filesystem images: every contiguously stored deleted file is found at its measured offset
     with matching SHA-256, and the forced-fragmented photo is never reported as intact.
+
+## Results and recovery (milestone 6)
+
+- **Results screen** (`App/Results`):
+  - A folder tree on the left: All Files, Found by Deep Scan, and original folders, with counts that
+    include subfolders. A table on the right.
+  - The table supports multi-select and has columns for name, kind, size, date, original location and
+    condition.
+  - Filters: search over name and path, type (multi-select), date (presets or a custom range) and
+    minimum condition.
+  - Every filter and sort runs in SQLite. The table shows at most 10,000 rows, and "Recover N Matching…"
+    covers *all* matches through keyset paging, so a million-item scan stays responsive.
+- **Quick Look** (space bar, double-click, or the context menu): the item is extracted to
+  `$TMPDIR/LazarusPreview` on the startup disk, never to the source, and shown with
+  `quickLookPreview`. Previews are capped at 512 MB and deleted when the results close.
+- **`RecoveryWriter`** writes items from the read-only device to the destination:
+  - original folders are kept; carved files go in `Deep Scan/<Category>/`;
+  - every path component is sanitised (no `..`, `/`, `:` or control characters; at most 255 bytes);
+  - files are created with `O_EXCL | O_NOFOLLOW`, with " (2)"-style suffixes, so nothing is
+    overwritten and planted symlinks are not followed;
+  - bad sectors are zero-filled and counted per file, and dates are restored;
+  - a disconnect, a full destination or cancellation stops cleanly: the partial file is removed and
+    the rest are counted as skipped.
+- **Destination check** (`DestinationValidator`): resolves `statfs` → BSD device → IOKit physical
+  root, and refuses a destination on the source's physical disk. This also covers another partition
+  of the same drive and APFS volumes in a container on it. It also checks for a folder, that it's
+  writable, and that there's enough free space.
+- **Reopened scans:** to preview or recover, Lazarus looks for the source among attached drives and
+  volumes of the recorded size and compares the first-MiB fingerprint. If a drive of the right size
+  matches only on size (for example, a volume was mounted since and its superblock changed), the user
+  is asked before using it.

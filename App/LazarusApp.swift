@@ -1,4 +1,5 @@
 import AppKit
+import LazarusCore
 import SwiftUI
 
 @main
@@ -56,12 +57,21 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if scans.isActive {
-                NavigationStack { ScanView() }
-            } else {
+            switch scans.state {
+            case .finished(let summary):
+                if let store = scans.store {
+                    NavigationStack {
+                        ResultsHost(store: store, summary: summary, scans: scans, drives: appState.drives)
+                    }
+                    .id(ObjectIdentifier(store))
+                }
+            case .idle:
                 DriveSelectionView()
+            default:
+                NavigationStack { ScanView() }
             }
         }
+        .task { await appState.drives.run() }
         .alert("Couldn't Open the Scan",
                isPresented: Binding(get: { appState.openError != nil }, set: { if !$0 { appState.openError = nil } })) {
             Button("OK") {}
@@ -76,6 +86,8 @@ struct RootView: View {
 final class AppState {
     let helper = HelperManager()
     let scans = ScanCoordinator()
+    /// Live drive list, shared by drive selection and by recovery (to find a reopened scan's drive).
+    let drives = DriveListModel()
     var showOnboarding = false
     var openError: String?
 
@@ -145,5 +157,20 @@ struct HelperCommands: Commands {
                 Task { await appState.helper.uninstall() }
             }
         }
+    }
+}
+
+/// Owns the `ResultsModel` for one result store.
+private struct ResultsHost: View {
+    @State private var model: ResultsModel
+    let summary: ScanSummary
+
+    init(store: ResultStore, summary: ScanSummary, scans: ScanCoordinator, drives: DriveListModel) {
+        _model = State(initialValue: ResultsModel(store: store, scans: scans, catalog: { [weak drives] in drives?.catalog }))
+        self.summary = summary
+    }
+
+    var body: some View {
+        ResultsView(model: model, summary: summary)
     }
 }

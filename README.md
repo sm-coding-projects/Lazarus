@@ -2,7 +2,7 @@
 
 Lazarus is a native macOS app for Apple Silicon that recovers deleted files from external drives.
 
-> **Status: early development.** Drive selection, the disk access helper, the scan engine and **deep scan** (file carving) work. Browsing and recovering results, and quick scan (filesystem parsing), are next. Scanning, recovery and releases are in
+> **Status: early development.** Drive selection, the disk access helper, **deep scan** (file carving), browsing results and **recovering files** work. Quick scan (filesystem parsing) is next. Scanning, recovery and releases are in
 > progress. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and the build order.
 
 ## Requirements
@@ -59,6 +59,29 @@ RAW photos (CR2, CR3, NEF, ARW, DNG) by their contents. Scans can be paused, sto
 
 Debug builds also show a **Test Read** button on the drive screen. It reads the first sector through the
 helper, so you can check the whole path.
+
+## Recovering files
+
+After a scan, the results screen lists everything found. You can:
+
+- **Browse** by original folder, or see everything found by deep scan.
+- **Filter** by name, type, date and condition: *Likely intact*, *May be damaged* or *Incomplete*.
+- **Preview** any file with Quick Look (space bar).
+- **Recover** the selected files, or every file matching the current filters, to a folder you choose.
+
+The destination must be on a **different drive** from the one being recovered. Lazarus refuses to
+save to the source drive, because writing there could overwrite the very data you're trying to
+recover. Recovered files keep their original folders where known. Files found by deep scan are
+sorted into `Deep Scan/Photos`, `Deep Scan/Videos` and so on.
+
+### Limits of recovery
+
+- **SSDs with TRIM** usually erase deleted data within seconds to minutes. Lazarus warns when a drive
+  reports TRIM, but often nothing can be recovered from it.
+- **Overwritten data is gone.** Every write to the drive after the deletion can destroy deleted
+  files. Stop using the drive as soon as you notice the loss.
+- **Deep scan can't reassemble fragmented files** and doesn't know original names or folders. Such
+  files are marked *May be damaged* or *Incomplete*.
 
 ## Test images
 
