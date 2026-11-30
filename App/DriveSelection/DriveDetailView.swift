@@ -192,8 +192,10 @@ private struct VolumeTable: View {
 private struct ScanBar: View {
     let drive: Drive
     let volume: DriveVolume?
+    @Environment(HelperManager.self) private var helper
+    @Environment(ScanCoordinator.self) private var scans
 
-    private var quickScanAvailable: Bool {
+    private var quickScanSupported: Bool {
         if let volume { return volume.supportsQuickScan }
         return drive.allVolumes.contains(where: \.supportsQuickScan)
     }
@@ -211,20 +213,35 @@ private struct ScanBar: View {
             #if DEBUG
             TestReadButton(bsdName: volume?.bsdName ?? drive.bsdName)
             #endif
-            Button("Quick Scan…") {}
-                .disabled(true)
-                .help(quickScanAvailable
-                      ? "Reads filesystem metadata to find recently deleted files with their names (coming soon)"
-                      : "No supported filesystem on this target. Use Deep Scan instead.")
-            Button("Deep Scan…") {}
+            Button("Quick Scan…") { scans.start(drive: drive, volume: volume, mode: .quick) }
+                .disabled(!helper.isReady || !quickScanSupported || !ScanPlan.isAvailable(.quick))
+                .help(quickScanHelp)
+            Button("Deep Scan…") { scans.start(drive: drive, volume: volume, mode: .deep) }
                 .buttonStyle(.borderedProminent)
-                .disabled(true)
-                .help("Searches the raw drive for file signatures (coming soon)")
+                .disabled(!helper.isReady || !ScanPlan.isAvailable(.deep))
+                .help(deepScanHelp)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    private var quickScanHelp: String {
+        if !helper.isReady { return "Set up disk access first (Lazarus › Disk Access Setup…)" }
+        if !quickScanSupported { return "No supported filesystem on this target. Use Deep Scan instead." }
+        if !ScanPlan.isAvailable(.quick) { return "Quick scan isn't available yet" }
+        return "Reads filesystem metadata to find recently deleted files with their original names"
+    }
+
+    private var deepScanHelp: String {
+        if !helper.isReady { return "Set up disk access first (Lazarus › Disk Access Setup…)" }
+        if !ScanPlan.isAvailable(.deep) { return "Deep scan isn't available yet" }
+        #if DEBUG
+        return "Debug: reads the whole drive through the scan engine (file carvers arrive in milestone 5)"
+        #else
+        return "Searches the whole drive for file signatures, even where filesystem metadata is gone"
+        #endif
     }
 
     private var targetDescription: String {

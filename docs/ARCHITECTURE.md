@@ -69,7 +69,7 @@ Files inside the bundle:
    `hdiutil`/`newfs_*` to build small exFAT/FAT32/HFS+/APFS images with files created and then
    deleted, plus synthetic carving corpora. (The script is `scripts/make-test-images.sh`; it drives a
    Swift generator that shares its manifest types with `LazarusTestSupport`.)
-4. **Scan engine plumbing + persistence**: progress, ETA, pause/resume/cancel, SQLite results,
+4. **Scan engine plumbing + persistence** ✅ (see *Scan engine* below): progress, ETA, pause/resume/cancel, SQLite results,
    save/reopen.
 5. **CarvingEngine (deep scan)**: built before the parsers because it works on any filesystem and
    lets the full scan → results → recover path run end to end early.
@@ -106,3 +106,37 @@ Files inside the bundle:
   It's presented as *recommended*, not required: reading raw devices goes through the root helper and
   doesn't depend on the app's TCC grants. FDA helps with reading disk images and writing recovered
   files to protected folders. That still needs checking on macOS 14, 15 and 26 before 1.0.
+
+## Scan engine (milestone 4)
+
+All of this lives in `LazarusCore`. Carvers and parsers only implement `DeviceScanner` (random
+access, used by quick-scan parsers) or `ChunkConsumer` (fed by `SequentialPass`, used by deep-scan
+carvers).
+
+- **`ScanSession`** runs its scanners in order and publishes `ScanProgress` about 10 times a second
+  as an `AsyncStream`, keeping only the latest value. When it finishes, it records the final
+  `ScanStatus` (`completed`, `cancelled`, `disconnected` or `failed`) in the result file. A saved
+  scan that still says `running` means the app quit mid-scan.
+- **`ScanContext`** is what scanners use:
+  - `read` works around bad sectors. A failed read is retried one sector at a time; unreadable
+    sectors come back as zeros and are stored as merged ranges. A long run of `EIO` errors
+    triggers a device-presence check.
+  - `report` buffers found items and writes them in batches of 256, or every 0.5 s.
+  - `checkpoint` is where cancellation and pausing take effect.
+  - `advance` updates progress.
+- **`SequentialPass`** reads the device front to back in aligned 4 MiB chunks. Each chunk repeats the
+  last `lookbehind` bytes of the previous one, so a signature split across a chunk boundary is still
+  seen whole. Memory use is one chunk plus that lookbehind, whatever the drive size.
+- **Pause** is a `PauseGate` actor. While paused, the scanning task suspends without holding a thread,
+  and cancellation still wakes it. The ETA uses an `ActiveClock` that excludes paused time, plus a
+  `ThroughputEstimator`: an exponentially weighted rate over 1 s windows, with no ETA for the first 2 s.
+- **Results** are stored by `ResultStore` in SQLite (system `libsqlite3`, WAL mode while scanning).
+  Items are indexed by category, name, modification date and size. Extents are stored as packed
+  64-bit pairs. `PRAGMA application_id` (`LZRS`) and `user_version` reject foreign or newer files.
+- **Saving** with `save(to:)` uses the SQLite backup API to write a self-contained `.lazarusscan`
+  file with no `-wal` sidecar. Working files live in
+  `~/Library/Application Support/<bundle id>/Scans/` until the user saves or discards them. Ones left
+  by a crash are pruned after 7 days.
+- **Re-identifying a source:** `SourceIdentity` stores the target's size and the SHA-256 of its first
+  MiB, so a reopened scan can confirm the same drive is attached before recovering. BSD names aren't
+  stable, so they're informational only.

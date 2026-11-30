@@ -18,11 +18,12 @@ let package = Package(
         ),
         .target(
             name: "LazarusCore",
-            linkerSettings: [.linkedFramework("Security")]
+            dependencies: ["DiskAccess"],
+            linkerSettings: [.linkedFramework("Security"), .linkedLibrary("sqlite3")]
         ),
         // Test-only helpers: manifest types and locating the generated sample images.
         .target(name: "LazarusTestSupport"),
         .testTarget(name: "DiskAccessTests", dependencies: ["DiskAccess", "LazarusTestSupport"]),
-        .testTarget(name: "LazarusCoreTests", dependencies: ["LazarusCore", "DiskAccess"]),
+        .testTarget(name: "LazarusCoreTests", dependencies: ["LazarusCore", "DiskAccess", "LazarusTestSupport"]),
     ]
 )

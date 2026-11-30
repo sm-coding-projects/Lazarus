@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -8,13 +9,19 @@ struct LazarusApp: App {
     var body: some Scene {
         // A single main window: a recovery session is tied to one drive at a time.
         Window("Lazarus", id: "main") {
-            DriveSelectionView()
+            RootView()
                 .frame(minWidth: 820, minHeight: 520)
                 .environment(appState)
                 .environment(appState.helper)
+                .environment(appState.scans)
+                .onAppear {
+                    appDelegate.openHandler = { appState.openScan($0) }
+                    ScanCoordinator.pruneStaleWorkingFiles()
+                }
         }
         .defaultSize(width: 1060, height: 680)
         .commands {
+            ScanFileCommands(appState: appState)
             DriveCommands()
             HelperCommands(appState: appState)
         }
@@ -22,14 +29,92 @@ struct LazarusApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set once the window is up. Files opened before that (e.g. double-clicked in Finder to launch
+    /// the app) are queued.
+    var openHandler: ((URL) -> Void)? {
+        didSet {
+            guard let openHandler else { return }
+            pending.forEach(openHandler)
+            pending.removeAll()
+        }
+    }
+    private var pending: [URL] = []
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.pathExtension == "lazarusscan" {
+            if let openHandler { openHandler(url) } else { pending.append(url) }
+        }
+    }
+}
+
+/// Drive selection, or the scan screen while a scan is open.
+struct RootView: View {
+    @Environment(AppState.self) private var appState
+    @Environment(ScanCoordinator.self) private var scans
+
+    var body: some View {
+        Group {
+            if scans.isActive {
+                NavigationStack { ScanView() }
+            } else {
+                DriveSelectionView()
+            }
+        }
+        .alert("Couldn't Open the Scan",
+               isPresented: Binding(get: { appState.openError != nil }, set: { if !$0 { appState.openError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(appState.openError ?? "")
+        }
+    }
 }
 
 @MainActor
 @Observable
 final class AppState {
     let helper = HelperManager()
+    let scans = ScanCoordinator()
     var showOnboarding = false
+    var openError: String?
+
+    func openScan(_ url: URL) {
+        if scans.isRunning {
+            openError = "Stop the current scan before opening another one."
+            return
+        }
+        if scans.hasUnsavedResults {
+            openError = "Save or close the current scan results before opening another scan."
+            return
+        }
+        do {
+            try scans.open(url)
+            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        } catch {
+            openError = error.localizedDescription
+        }
+    }
+
+    func presentOpenPanel() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.lazarusScan]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose a saved Lazarus scan"
+        if panel.runModal() == .OK, let url = panel.url { openScan(url) }
+    }
+}
+
+struct ScanFileCommands: Commands {
+    let appState: AppState
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Open Scan…") { appState.presentOpenPanel() }
+                .keyboardShortcut("o")
+                .disabled(appState.scans.isRunning)
+        }
+    }
 }
 
 enum PreferenceKey {
