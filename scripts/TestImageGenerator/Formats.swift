@@ -18,7 +18,7 @@ struct SplitMix64: RandomNumberGenerator {
 
     mutating func bytes(_ count: Int) -> Data {
         var d = Data(count: count)
-        d.withUnsafeMutableBytes { raw in
+        d.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
             var i = 0
             while i < count {
                 var v = next()
