@@ -20,7 +20,9 @@ let package = Package(
             name: "LazarusCore",
             linkerSettings: [.linkedFramework("Security")]
         ),
-        .testTarget(name: "DiskAccessTests", dependencies: ["DiskAccess"]),
+        // Test-only helpers: manifest types and locating the generated sample images.
+        .target(name: "LazarusTestSupport"),
+        .testTarget(name: "DiskAccessTests", dependencies: ["DiskAccess", "LazarusTestSupport"]),
         .testTarget(name: "LazarusCoreTests", dependencies: ["LazarusCore", "DiskAccess"]),
     ]
 )
