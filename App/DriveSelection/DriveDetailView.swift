@@ -236,12 +236,7 @@ private struct ScanBar: View {
 
     private var deepScanHelp: String {
         if !helper.isReady { return "Set up disk access first (Lazarus › Disk Access Setup…)" }
-        if !ScanPlan.isAvailable(.deep) { return "Deep scan isn't available yet" }
-        #if DEBUG
-        return "Debug: reads the whole drive through the scan engine (file carvers arrive in milestone 5)"
-        #else
-        return "Searches the whole drive for file signatures, even where filesystem metadata is gone"
-        #endif
+        return "Searches the whole drive for photos, videos, documents and RAW files by their contents, even where the filesystem no longer lists them. Original names aren't recoverable this way."
     }
 
     private var targetDescription: String {

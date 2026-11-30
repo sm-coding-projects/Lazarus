@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "DiskAccess", targets: ["DiskAccess"]),
         .library(name: "LazarusCore", targets: ["LazarusCore"]),
+        .library(name: "CarvingEngine", targets: ["CarvingEngine"]),
     ],
     targets: [
         .target(
@@ -21,9 +22,11 @@ let package = Package(
             dependencies: ["DiskAccess"],
             linkerSettings: [.linkedFramework("Security"), .linkedLibrary("sqlite3")]
         ),
-        // Test-only helpers: manifest types and locating the generated sample images.
-        .target(name: "LazarusTestSupport"),
+        .target(name: "CarvingEngine", dependencies: ["LazarusCore", "DiskAccess"]),
+        // Test-only helpers: manifest types, locating the generated sample images, in-memory devices.
+        .target(name: "LazarusTestSupport", dependencies: ["DiskAccess"]),
         .testTarget(name: "DiskAccessTests", dependencies: ["DiskAccess", "LazarusTestSupport"]),
+        .testTarget(name: "CarvingEngineTests", dependencies: ["CarvingEngine", "LazarusCore", "DiskAccess", "LazarusTestSupport"]),
         .testTarget(name: "LazarusCoreTests", dependencies: ["LazarusCore", "DiskAccess", "LazarusTestSupport"]),
     ]
 )

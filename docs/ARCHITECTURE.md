@@ -71,7 +71,7 @@ Files inside the bundle:
    Swift generator that shares its manifest types with `LazarusTestSupport`.)
 4. **Scan engine plumbing + persistence** ✅ (see *Scan engine* below): progress, ETA, pause/resume/cancel, SQLite results,
    save/reopen.
-5. **CarvingEngine (deep scan)**: built before the parsers because it works on any filesystem and
+5. **CarvingEngine (deep scan)** ✅ (see *Carving* below): built before the parsers because it works on any filesystem and
    lets the full scan → results → recover path run end to end early.
 6. **Results UI + RecoveryWriter**: list/tree, search, filters, Quick Look, destination checks,
    summary.
@@ -140,3 +140,42 @@ carvers).
 - **Re-identifying a source:** `SourceIdentity` stores the target's size and the SHA-256 of its first
   MiB, so a reopened scan can confirm the same drive is attached before recovering. BSD names aren't
   stable, so they're informational only.
+
+## Carving (milestone 5)
+
+`CarvingEngine` provides `SignatureCarver`, a `ChunkConsumer` for the deep scan's `SequentialPass`.
+
+- **Aligned offsets only.** Signatures are checked every 512 bytes. Files on a filesystem start at
+  cluster boundaries, which are always sector-aligned, so this loses nothing for deleted files. It
+  cuts false positives and CPU use dramatically: about 5 GB/s on in-memory data, so the drive is
+  always the bottleneck.
+- **Per-format carvers** follow each file's own structure to its end, reading through a
+  `CarveReader`. The reader is a 64 KiB page cache seeded from the current chunk, so a file
+  inside one chunk costs no extra reads.
+
+  | Format | End detection | Rejects decoys by |
+  |---|---|---|
+  | JPEG | Marker walk, then entropy-coded data to EOI | Requiring SOF + SOS; invalid marker bytes |
+  | PNG | Chunk walk to IEND, checking every CRC | IHDR must come first with length 13 |
+  | PDF | Last `%%EOF` of the incremental-update chain | Needing object syntax in the first 4 KiB |
+  | ZIP / DOCX / XLSX / PPTX | Local headers → central directory → EOCD (ZIP64-aware). Entry names give the Office subtype | Checking header fields (method, name length, printable names) |
+  | MP4 / MOV / HEIC / CR3 | Top-level box walk from `ftyp`. Brand gives the format | Plausible `ftyp` size and brand; known top-level box types |
+  | CR2 / NEF / ARW / DNG / TIFF | IFD walk over SubIFDs, EXIF IFD, strips, tiles and thumbnail. Maximum referenced extent gives the size | Valid IFD0 and some image data |
+
+- **Confidence.**
+  - `high`: the structure validates end to end.
+  - `medium`: CRC errors, or a JPEG whose compressed data contains low-entropy 4 KiB blocks (text,
+    padding or zeros), which usually means it was fragmented.
+  - `low`: the end is missing (truncated or overwritten).
+
+  After a `high` result the carver skips to the end of that file, so embedded previews and
+  thumbnails aren't reported as separate files.
+- **Limits.** Carving assumes a file is stored contiguously. Fragmented files can't be reassembled
+  without filesystem metadata; that's what quick scan is for. Carved files get generated names
+  (`JPEG 000001.jpg`) and no folder. EXIF capture dates fill in the date, so date filters still
+  work on carved photos.
+- **Tests.** These run against the generated images:
+  - `carve.img` (at 64 KiB and 4 MiB chunk sizes): every complete sample comes back byte for
+    byte, truncated ones are `low`, decoys are rejected, and nothing else is reported.
+  - The filesystem images: every contiguously stored deleted file is found at its measured offset
+    with matching SHA-256, and the forced-fragmented photo is never reported as intact.
