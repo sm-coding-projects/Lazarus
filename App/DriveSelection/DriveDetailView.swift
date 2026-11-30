@@ -229,9 +229,8 @@ private struct ScanBar: View {
 
     private var quickScanHelp: String {
         if !helper.isReady { return "Set up disk access first (Lazarus › Disk Access Setup…)" }
-        if !quickScanSupported { return "No supported filesystem on this target. Use Deep Scan instead." }
-        if !ScanPlan.isAvailable(.quick) { return "Quick scan isn't available yet" }
-        return "Reads filesystem metadata to find recently deleted files with their original names"
+        if !quickScanSupported { return "Quick scan supports exFAT and FAT volumes so far. Use Deep Scan for this drive." }
+        return "Reads the filesystem's records of deleted files, so they come back with their original names and folders. Takes seconds."
     }
 
     private var deepScanHelp: String {

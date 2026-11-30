@@ -26,11 +26,12 @@ public enum FilesystemType: Hashable, Sendable, Codable {
         }
     }
 
-    /// Filesystems Lazarus can parse metadata for (quick scan).
+    /// Filesystems quick scan can parse metadata for. NTFS, HFS+ and APFS are planned; until then
+    /// deep scan covers them.
     public var supportsQuickScan: Bool {
         switch self {
-        case .exFAT, .fat32, .fat16, .fat12, .fat, .apfs, .hfsPlus, .ntfs: true
-        case .other, .unknown: false
+        case .exFAT, .fat32, .fat16, .fat12, .fat: true
+        case .apfs, .hfsPlus, .ntfs, .other, .unknown: false
         }
     }
 

@@ -1,5 +1,6 @@
 import CarvingEngine
 import DiskAccess
+import FilesystemParsers
 import Foundation
 import LazarusCore
 import Observation
@@ -13,12 +14,12 @@ extension UTType {
     }
 }
 
-/// Which scanners each mode runs. Quick scan gets the filesystem parsers in milestone 7.
+/// Which scanners each mode runs.
 enum ScanPlan {
     static func scanners(for mode: ScanMode) -> [DeviceScanner] {
         switch mode {
         case .deep: [SequentialPass(phaseName: "Searching for files") { [SignatureCarver()] }]
-        case .quick: []
+        case .quick: [QuickScanner()]
         }
     }
 

@@ -119,7 +119,7 @@ struct DriveCatalogTests {
         let container = image.volumes[1]
         #expect(container.role == .apfsContainer)
         #expect(container.displayName == "APFS Container")
-        #expect(container.supportsQuickScan)
+        #expect(!container.supportsQuickScan, "APFS quick scan isn't implemented yet")
         #expect(container.children?.map(\.bsdName) == ["disk5s1"])
         #expect(container.children?.first?.role == .apfsVolume)
         #expect(container.children?.first?.mountPoint?.path == "/Volumes/oMLX")

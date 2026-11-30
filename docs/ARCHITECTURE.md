@@ -75,7 +75,13 @@ Files inside the bundle:
    lets the full scan → results → recover path run end to end early.
 6. **Results UI + RecoveryWriter** ✅ (see *Results and recovery* below): list/tree, search, filters, Quick Look, destination checks,
    summary.
-7. **FilesystemParsers (quick scan)**: exFAT → FAT32 → APFS → HFS+ → NTFS.
+7. **FilesystemParsers (quick scan)**: exFAT and FAT12/16/32 ✅ (see *Quick scan* below). Remaining,
+   each a milestone of its own:
+   - **7b NTFS**: MFT records survive deletion with the in-use flag cleared. Needs an NTFS fixture
+     generator, since macOS can't create NTFS.
+   - **7c HFS+**: deletion removes catalog records. Recovery needs stale B-tree nodes and the journal.
+   - **7d APFS**: copy-on-write metadata. Recovery needs older checkpoints and object-map history, is
+     the least reliable, and on SSDs is usually defeated by TRIM.
 8. **Image-first mode.**
 9. **Icon, HIG polish, accessibility.**
 10. **Distribution**: `scripts/build-dmg.sh`, GitHub Actions release workflow, Sparkle appcast,
@@ -210,3 +216,40 @@ carvers).
   volumes of the recorded size and compares the first-MiB fingerprint. If a drive of the right size
   matches only on size (for example, a volume was mounted since and its superblock changed), the user
   is asked before using it.
+
+## Quick scan (milestone 7)
+
+`FilesystemParsers` provides `QuickScanner`, a `DeviceScanner` that reads metadata only, so it takes
+seconds.
+
+- **Volumes:** if a filesystem starts at offset 0 (a volume, or an unpartitioned disk), that's the
+  only volume. Otherwise it reads the GPT (512- or 4096-byte sectors) or the MBR, including
+  extended/EBR chains. Each volume is identified from its boot sector or superblock. Unsupported ones
+  (NTFS, HFS+, APFS for now) are skipped, and deep scan still covers them.
+- **FAT12/16/32:**
+  - Deleted entries keep their name (first byte replaced by 0xE5), size, timestamps and first cluster.
+  - Long names are rebuilt from the deleted LFN entries. Because the short name's first byte is lost,
+    the checksum stored in the LFN entries is tried against all 256 possible first bytes to tie the
+    long name to its entry.
+  - Plain 8.3 names with no LFN lose their first character permanently (`_MG_0002.JPG`), as in every
+    FAT undelete tool.
+  - Deleted folders are walked, and their files keep their path.
+- **exFAT:**
+  - A deleted entry set (0x05/0x40/0x41) keeps the full UTF-16 name, size, timestamps (10 ms
+    resolution, with UTC offset), first cluster and the NoFatChain contiguity flag.
+  - The allocation bitmap says which clusters are free. A surviving FAT chain is used for fragmented
+    files when it's intact.
+- **Locating data** (`ClusterRecovery`):
+  - All clusters after the first still free → contiguous, `high`.
+  - Otherwise, rebuilt from free clusters in order, skipping ones now in use → `medium`. This is how
+    FAT allocators fill fragmented free space, and it reassembled the test's fragmented photo exactly
+    on both filesystems.
+  - First cluster in use again → `low`, overwritten.
+- **Overlaps** (`OverlapResolver`): a cluster freed, reused by a second file, and freed again looks
+  free, but two deleted entries now claim it. The later-written file owns the data and the earlier is
+  marked `low` with a note. A timestamp tie (FAT's 2 s resolution) marks both `medium`.
+- **Tests,** on the generated images:
+  - Every deleted file comes back with its name and folder, exact size, a date, and byte-identical
+    contents. That holds on unpartitioned exFAT and FAT32 and on GPT- and MBR-partitioned volumes.
+  - Live files aren't reported, and HFS+/APFS volumes are skipped cleanly.
+  - Running quick scan then recovery reproduces the original tree.

@@ -1,13 +1,11 @@
 import Foundation
-import LazarusCore
 
-/// Random-access reads for format carvers, with a small page cache.
+/// Random-access reads with a small page cache, for code that follows on-disk structures:
+/// carvers chasing a file's end, and filesystem parsers walking directories.
 ///
-/// Carvers often follow a file past the current chunk (to its end marker or a box size). Pages are
-/// 64 KiB and the cache holds about 6 MiB, so following structures is cheap. The sequential pass
-/// seeds the cache with each new chunk, so the common case of a file inside one chunk needs no
-/// extra device reads at all.
-public final class CarveReader {
+/// Pages are 64 KiB and the cache holds about 6 MiB. The deep scan seeds the cache with each new
+/// chunk (`seed`), so carving a file inside one chunk needs no extra device reads.
+public final class PagedReader {
     public let size: UInt64
     static let pageSize = 64 << 10
     static let maxPages = 96
@@ -22,7 +20,7 @@ public final class CarveReader {
     }
 
     /// Adds every whole page of `data` (which starts at device offset `offset`) to the cache.
-    func seed(_ data: Data, at offset: UInt64) {
+    public func seed(_ data: Data, at offset: UInt64) {
         let ps = UInt64(Self.pageSize)
         var pageStart = (offset + ps - 1) / ps * ps
         while pageStart + ps <= offset + UInt64(data.count) {
@@ -33,7 +31,7 @@ public final class CarveReader {
     }
 
     /// The cached page containing `offset`: its start offset and bytes (shorter at the device end).
-    func page(containing offset: UInt64) throws -> (start: UInt64, data: Data)? {
+    public func page(containing offset: UInt64) throws -> (start: UInt64, data: Data)? {
         guard offset < size else { return nil }
         let ps = UInt64(Self.pageSize)
         let start = offset / ps * ps
@@ -121,38 +119,3 @@ public final class CarveReader {
     }
 }
 
-// MARK: - Shared helpers
-
-enum CRC32 {
-    private static let table: [UInt32] = (0..<256).map { i -> UInt32 in
-        var c = UInt32(i)
-        for _ in 0..<8 { c = (c & 1) != 0 ? 0xEDB8_8320 ^ (c >> 1) : c >> 1 }
-        return c
-    }
-
-    static func update(_ crc: UInt32, _ data: Data) -> UInt32 {
-        var c = crc
-        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-            for b in raw { c = table[Int((c ^ UInt32(b)) & 0xFF)] ^ (c >> 8) }
-        }
-        return c
-    }
-
-    static func checksum(_ data: Data) -> UInt32 { update(0xFFFF_FFFF, data) ^ 0xFFFF_FFFF }
-}
-
-/// Shannon entropy in bits per byte. Compressed data scores close to 8; text, padding and zeros
-/// score much lower.
-func entropy(_ histogram: [Int], total: Int) -> Double {
-    guard total > 0 else { return 0 }
-    var h = 0.0
-    for n in histogram where n > 0 {
-        let p = Double(n) / Double(total)
-        h -= p * log2(p)
-    }
-    return h
-}
-
-extension UInt8 {
-    var isPrintableASCII: Bool { (0x20...0x7E).contains(self) }
-}

@@ -2,7 +2,7 @@
 
 Lazarus is a native macOS app for Apple Silicon that recovers deleted files from external drives.
 
-> **Status: early development.** Drive selection, the disk access helper, **deep scan** (file carving), browsing results and **recovering files** work. Quick scan (filesystem parsing) is next. Scanning, recovery and releases are in
+> **Status: early development.** Drive selection, the disk access helper, **deep scan** (file carving), **quick scan** for exFAT and FAT drives, browsing results and **recovering files** work. Quick scan for NTFS, HFS+ and APFS, image-first mode and releases are next. Scanning, recovery and releases are in
 > progress. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and the build order.
 
 ## Requirements
@@ -52,6 +52,11 @@ launch daemon, `LazarusHelper`, through `SMAppService`:
    disk data, never writes, and refuses to open the disk your Mac started up from.
 
 To remove it, choose **Lazarus › Uninstall Disk Access Helper**, then delete the app.
+
+**Quick Scan** reads the filesystem's own records of deleted files, so files come back with their
+original names and folders, usually in seconds. It supports exFAT and FAT12/16/32 (most SD cards and
+USB sticks) so far. On FAT, a deleted file with a short 8.3 name loses its first letter (for example
+`_MG_0002.JPG`). That's a limitation of the format itself.
 
 **Deep Scan** searches the whole drive for JPEG, PNG, HEIC, MP4, MOV, PDF, DOCX, XLSX, PPTX, ZIP and
 RAW photos (CR2, CR3, NEF, ARW, DNG) by their contents. Scans can be paused, stopped, saved with
