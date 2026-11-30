@@ -65,9 +65,10 @@ Files inside the bundle:
    enumeration, live drive list, TRIM warning, tests.
 2. **Privileged helper + XPC + onboarding** ✅ (see *Helper details* below): SMAppService registration and approval flow, Full Disk
    Access detection and instructions, read-only fd hand-off, `BlockDevice`.
-3. **Sample-image script + test harness**: `scripts/make-test-images.sh` uses
+3. **Sample-image script + test harness** ✅: `scripts/make-test-images.sh` uses
    `hdiutil`/`newfs_*` to build small exFAT/FAT32/HFS+/APFS images with files created and then
-   deleted, plus synthetic carving corpora.
+   deleted, plus synthetic carving corpora. (The script is `scripts/make-test-images.sh`; it drives a
+   Swift generator that shares its manifest types with `LazarusTestSupport`.)
 4. **Scan engine plumbing + persistence**: progress, ETA, pause/resume/cancel, SQLite results,
    save/reopen.
 5. **CarvingEngine (deep scan)**: built before the parsers because it works on any filesystem and

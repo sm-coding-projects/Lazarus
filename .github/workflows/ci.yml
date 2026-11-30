@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: macos-15  # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: xcodebuild -version && swift --version
+
+      - name: Generate sample disk images
+        run: scripts/make-test-images.sh
+
+      - name: Unit tests (LazarusKit)
+        run: swift test --package-path Packages/LazarusKit
+
+      - name: Build app (Debug, ad-hoc signed)
+        run: |
+          xcodebuild -project Lazarus.xcodeproj -scheme Lazarus -configuration Debug \
+            -derivedDataPath build/DerivedData build | tail -n 20

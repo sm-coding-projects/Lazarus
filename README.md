@@ -16,6 +16,9 @@ Lazarus is a native macOS app for Apple Silicon that recovers deleted files from
 git clone https://github.com/sm-coding-projects/Lazarus.git
 cd Lazarus
 
+# Generate the sample disk images the tests use (about 30 s, no root needed)
+scripts/make-test-images.sh
+
 # Run the unit tests for the core modules
 swift test --package-path Packages/LazarusKit
 
@@ -53,6 +56,28 @@ To remove it, choose **Lazarus › Uninstall Disk Access Helper**, then delete t
 Debug builds show a **Test Read** button on the drive screen. It reads the first sector through the
 helper, so you can check the whole path.
 
+## Test images
+
+`scripts/make-test-images.sh` builds small disk images into `TestImages/generated/` (git-ignored).
+It uses only stock macOS tools: `hdiutil`, `newfs_*` and `diskutil`.
+
+| Image | Contents |
+|---|---|
+| `exfat.img`, `fat32.img`, `hfsplus.img`, `apfs.img` | Unpartitioned filesystem with photos, documents, videos and RAW files written and then deleted. Includes a deleted folder, a long Unicode file name, and a deleted file that is fragmented on every filesystem |
+| `gpt.img` | GPT with exFAT and HFS+ partitions |
+| `mbr.img` | MBR with one FAT32 partition, like an SD card |
+| `carve.img` | No filesystem: samples at known offsets between noise, plus truncated files and decoy headers, for the carving engine |
+
+`manifest.json` records every file: its path, whether it was deleted, its SHA-256, and where its data
+actually ended up on disk. The tests use this as ground truth.
+
+JPEG, PNG, HEIC, PDF and video samples come from the system encoders. The RAW samples (CR2, CR3, NEF,
+ARW, DNG) are synthetic: structurally valid but hand-assembled, because real camera files can't be
+redistributed. macOS can't create NTFS, so there's no generated NTFS image.
+
+Tests that need the images are skipped when they haven't been generated. Set `LAZARUS_TEST_IMAGES`
+to use a different folder.
+
 ## Project layout
 
 | Path | Contents |
@@ -61,6 +86,7 @@ helper, so you can check the whole path.
 | `LazarusHelper/` | Privileged launch daemon (XPC service) |
 | `Packages/LazarusKit/` | Core modules as a local Swift package: `DiskAccess` and `LazarusCore` (XPC protocol, code-signing requirements) now, with `FilesystemParsers`, `CarvingEngine`, and `RecoveryWriter` to come |
 | `Config/` | Shared build settings |
+| `scripts/` | Test image generator and build helpers |
 | `docs/` | Architecture notes |
 
 ## License
