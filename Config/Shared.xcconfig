@@ -1,0 +1,21 @@
+// Shared build settings for all Lazarus targets.
+// Override anything here (bundle prefix, team, signing identity) in Config/Local.xcconfig,
+// which is git-ignored. CI passes overrides on the xcodebuild command line.
+
+// Bundle identifiers are derived from this prefix: <prefix>.lazarus, <prefix>.lazarus.helper
+LAZARUS_BUNDLE_ID_PREFIX = com.yourname
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+MACOSX_DEPLOYMENT_TARGET = 14.0
+ARCHS = arm64
+SWIFT_VERSION = 6.0
+
+// Local builds are ad-hoc signed ("Sign to Run Locally"). Release builds use Developer ID.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = YES
+
+#include? "Local.xcconfig"

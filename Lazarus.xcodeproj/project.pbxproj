@@ -1,0 +1,444 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4C5A00000000000000000014 /* DiskAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A00000000000000000013 /* DiskAccess */; };
+		4C5A0000000000000000002A /* DiskAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A00000000000000000028 /* DiskAccess */; };
+		4C5A0000000000000000002B /* LazarusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A00000000000000000029 /* LazarusCore */; };
+		4C5A0000000000000000002D /* LazarusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4C5A0000000000000000002C /* LazarusCore */; };
+		4C5A0000000000000000002F /* LazarusHelper in Embed Helper */ = {isa = PBXBuildFile; fileRef = 4C5A00000000000000000020 /* LazarusHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4C5A00000000000000000031 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C5A0000000000000000000B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C5A00000000000000000022;
+			remoteInfo = LazarusHelper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4C5A0000000000000000002E /* Embed Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				4C5A0000000000000000002F /* LazarusHelper in Embed Helper */,
+			);
+			name = "Embed Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		4C5A00000000000000000001 /* Lazarus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lazarus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C5A00000000000000000002 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		4C5A00000000000000000016 /* LazarusKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = LazarusKit; sourceTree = "<group>"; };
+		4C5A00000000000000000020 /* LazarusHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = LazarusHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4C5A00000000000000000003 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		4C5A00000000000000000021 /* LazarusHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; path = LazarusHelper; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4C5A00000000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C5A00000000000000000014 /* DiskAccess in Frameworks */,
+				4C5A0000000000000000002D /* LazarusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5A00000000000000000024 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C5A0000000000000000002A /* DiskAccess in Frameworks */,
+				4C5A0000000000000000002B /* LazarusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4C5A00000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				4C5A00000000000000000003 /* App */,
+				4C5A00000000000000000021 /* LazarusHelper */,
+				4C5A00000000000000000015 /* Packages */,
+				4C5A00000000000000000005 /* Config */,
+				4C5A00000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4C5A00000000000000000005 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4C5A00000000000000000002 /* Shared.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		4C5A00000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4C5A00000000000000000001 /* Lazarus.app */,
+				4C5A00000000000000000020 /* LazarusHelper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4C5A00000000000000000015 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				4C5A00000000000000000016 /* LazarusKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4C5A00000000000000000007 /* Lazarus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C5A0000000000000000000F /* Build configuration list for PBXNativeTarget "Lazarus" */;
+			buildPhases = (
+				4C5A00000000000000000008 /* Sources */,
+				4C5A00000000000000000009 /* Frameworks */,
+				4C5A0000000000000000000A /* Resources */,
+				4C5A0000000000000000002E /* Embed Helper */,
+				4C5A00000000000000000030 /* Generate Helper launchd Plist */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C5A00000000000000000032 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4C5A00000000000000000003 /* App */,
+			);
+			name = Lazarus;
+			packageProductDependencies = (
+				4C5A00000000000000000013 /* DiskAccess */,
+				4C5A0000000000000000002C /* LazarusCore */,
+			);
+			productName = Lazarus;
+			productReference = 4C5A00000000000000000001 /* Lazarus.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4C5A00000000000000000022 /* LazarusHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C5A00000000000000000025 /* Build configuration list for PBXNativeTarget "LazarusHelper" */;
+			buildPhases = (
+				4C5A00000000000000000023 /* Sources */,
+				4C5A00000000000000000024 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4C5A00000000000000000021 /* LazarusHelper */,
+			);
+			name = LazarusHelper;
+			packageProductDependencies = (
+				4C5A00000000000000000028 /* DiskAccess */,
+				4C5A00000000000000000029 /* LazarusCore */,
+			);
+			productName = LazarusHelper;
+			productReference = 4C5A00000000000000000020 /* LazarusHelper */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4C5A0000000000000000000B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4C5A00000000000000000007 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					4C5A00000000000000000022 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 4C5A0000000000000000000C /* Build configuration list for PBXProject "Lazarus" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4C5A00000000000000000004;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4C5A00000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4C5A00000000000000000007 /* Lazarus */,
+				4C5A00000000000000000022 /* LazarusHelper */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4C5A0000000000000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		4C5A00000000000000000030 /* Generate Helper launchd Plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/generate-launchd-plist.sh",
+			);
+			name = "Generate Helper launchd Plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchDaemons/$(PRODUCT_BUNDLE_IDENTIFIER).helper.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "exec \"${SCRIPT_INPUT_FILE_0}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4C5A00000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5A00000000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4C5A00000000000000000032 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C5A00000000000000000022 /* LazarusHelper */;
+			targetProxy = 4C5A00000000000000000031 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4C5A0000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4C5A00000000000000000002 /* Shared.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4C5A0000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4C5A00000000000000000002 /* Shared.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		4C5A00000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Lazarus;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 The Lazarus Contributors. MIT License.";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "Lazarus saves recovered files to the folder you choose, which may be on a removable drive.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LAZARUS_BUNDLE_ID_PREFIX).lazarus";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		4C5A00000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Lazarus;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 The Lazarus Contributors. MIT License.";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "Lazarus saves recovered files to the folder you choose, which may be on a removable drive.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LAZARUS_BUNDLE_ID_PREFIX).lazarus";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		4C5A00000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 The Lazarus Contributors. MIT License.";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LAZARUS_BUNDLE_ID_PREFIX).lazarus.helper";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		4C5A00000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 The Lazarus Contributors. MIT License.";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(LAZARUS_BUNDLE_ID_PREFIX).lazarus.helper";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4C5A0000000000000000000C /* Build configuration list for PBXProject "Lazarus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C5A0000000000000000000D /* Debug */,
+				4C5A0000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C5A0000000000000000000F /* Build configuration list for PBXNativeTarget "Lazarus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C5A00000000000000000010 /* Debug */,
+				4C5A00000000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C5A00000000000000000025 /* Build configuration list for PBXNativeTarget "LazarusHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C5A00000000000000000026 /* Debug */,
+				4C5A00000000000000000027 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LazarusKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4C5A00000000000000000013 /* DiskAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */;
+			productName = DiskAccess;
+		};
+		4C5A00000000000000000028 /* DiskAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */;
+			productName = DiskAccess;
+		};
+		4C5A00000000000000000029 /* LazarusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */;
+			productName = LazarusCore;
+		};
+		4C5A0000000000000000002C /* LazarusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C5A00000000000000000012 /* XCLocalSwiftPackageReference "Packages/LazarusKit" */;
+			productName = LazarusCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4C5A0000000000000000000B /* Project object */;
+}
