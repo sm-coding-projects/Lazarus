@@ -40,6 +40,7 @@
 
 /* Begin PBXFileReference section */
 		4C5A00000000000000000001 /* Lazarus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lazarus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C5A00000000000000000040 /* Lazarus-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Lazarus-Info.plist"; sourceTree = "<group>"; };
 		4C5A00000000000000000002 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		4C5A00000000000000000016 /* LazarusKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = LazarusKit; sourceTree = "<group>"; };
 		4C5A00000000000000000020 /* LazarusHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = LazarusHelper; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,6 +87,7 @@
 		4C5A00000000000000000005 /* Config */ = {
 			isa = PBXGroup;
 			children = (
+				4C5A00000000000000000040 /* Lazarus-Info.plist */,
 				4C5A00000000000000000002 /* Shared.xcconfig */,
 			);
 			path = Config;
@@ -318,6 +320,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Lazarus-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Lazarus;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 The Lazarus Contributors. MIT License.";
@@ -340,6 +343,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Lazarus-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Lazarus;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 The Lazarus Contributors. MIT License.";

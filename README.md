@@ -2,7 +2,7 @@
 
 Lazarus is a native macOS app for Apple Silicon that recovers deleted files from external drives.
 
-> **Status: early development.** Drive selection and the privileged disk access helper work. Scanning, recovery and releases are in
+> **Status: early development.** Drive selection, the privileged disk access helper and the scan engine (progress, pause/resume, save/reopen) work. File carving and filesystem parsing are next. Scanning, recovery and releases are in
 > progress. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and the build order.
 
 ## Requirements
@@ -53,7 +53,12 @@ launch daemon, `LazarusHelper`, through `SMAppService`:
 
 To remove it, choose **Lazarus › Uninstall Disk Access Helper**, then delete the app.
 
-Debug builds show a **Test Read** button on the drive screen. It reads the first sector through the
+Debug builds enable **Deep Scan**, which currently runs a read-only pass over the whole drive
+through the scan engine (the file carvers arrive in the next milestone). Use it to try progress,
+pause/resume, stopping, disconnecting a drive mid-scan, and **Save Scan…** / **File › Open Scan…**.
+Saved scans are `.lazarusscan` files (SQLite).
+
+Debug builds also show a **Test Read** button on the drive screen. It reads the first sector through the
 helper, so you can check the whole path.
 
 ## Test images
